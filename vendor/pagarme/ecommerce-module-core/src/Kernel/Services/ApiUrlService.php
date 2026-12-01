@@ -32,11 +32,21 @@ class ApiUrlService
         return self::resolve(self::ENV_API_URL, self::DEFAULT_API_URL);
     }
 
+    /**
+     * Resolution order: environment variable, PHP constant of the same name
+     * (e.g. defined in wp-config.php), production default.
+     */
     private static function resolve($envName, $default)
     {
         $fromEnv = getenv($envName);
-        $url = ($fromEnv !== false && $fromEnv !== '') ? $fromEnv : $default;
+        if (is_string($fromEnv) && $fromEnv !== '') {
+            return rtrim($fromEnv, '/');
+        }
 
-        return rtrim($url, '/');
+        if (defined($envName) && is_string(constant($envName)) && constant($envName) !== '') {
+            return rtrim(constant($envName), '/');
+        }
+
+        return rtrim($default, '/');
     }
 }
