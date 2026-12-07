@@ -22,6 +22,48 @@ defined( 'ABSPATH' ) || exit;
  */
 class Migrator
 {
+    private const LOCK_OPTION = 'wcmp_db_migration_lock';
+
+    private const LOCK_TTL_IN_SECONDS = 300;
+
+    /**
+     * Runs the migrations once per plugin version: only when the stored
+     * database version differs from the plugin version, and only in one
+     * request at a time. The version is stored after a successful run, so a
+     * failed migration is retried on the next request.
+     *
+     * @throws \ReflectionException
+     */
+    public function executeWhenOutdated()
+    {
+        if (get_option(WCMP_OPTION_DB_VERSION, '') === WCMP_VERSION) {
+            return;
+        }
+        if (!$this->acquireLock()) {
+            return;
+        }
+        try {
+            $this->execute();
+            update_option(WCMP_OPTION_DB_VERSION, WCMP_VERSION, true);
+        } finally {
+            delete_option(self::LOCK_OPTION);
+        }
+    }
+
+    private function acquireLock(): bool
+    {
+        if (add_option(self::LOCK_OPTION, time(), '', false)) {
+            return true;
+        }
+        $lockedAt = (int) get_option(self::LOCK_OPTION, 0);
+        if (time() - $lockedAt <= self::LOCK_TTL_IN_SECONDS) {
+            return false;
+        }
+        update_option(self::LOCK_OPTION, time(), false);
+
+        return true;
+    }
+
     /**
      * @throws \ReflectionException
      */
