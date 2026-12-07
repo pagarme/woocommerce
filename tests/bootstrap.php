@@ -38,10 +38,6 @@ if (!defined('WCMP_OPTION_ACTIVATE')) {
     define('WCMP_OPTION_ACTIVATE', 'wcmp_official_activate');
 }
 
-if (!defined('WCMP_OPTION_DB_VERSION')) {
-    define('WCMP_OPTION_DB_VERSION', 'wcmp_db_version');
-}
-
 if (!defined('WCMP__FILE__')) {
     define('WCMP__FILE__', dirname(__DIR__) . '/constants.php');
 }

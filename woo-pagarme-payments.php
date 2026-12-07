@@ -281,17 +281,11 @@ function wcmpLoadNotice($name)
     add_action('admin_notices', "wcmp{$name}");
 }
 
-function wcmpMigrateWhenOutdated()
-{
-    (new Woocommerce\Pagarme\DB\Migration\Migrator)->executeWhenOutdated();
-}
-
 function wcmpLoadInstances()
 {
     require_once __DIR__ . '/vendor/autoload.php';
 
     Woocommerce\Pagarme\Core::instance();
-    add_action('admin_init', 'wcmpMigrateWhenOutdated');
     do_action('wcmp_init');
 }
 
@@ -404,7 +398,7 @@ function wcmpOnActivation()
     wcmpCreateCoreHubInstallToken($upgradePath);
 
     require_once __DIR__ . '/vendor/autoload.php';
-    wcmpMigrateWhenOutdated();
+    (new Woocommerce\Pagarme\DB\Migration\Migrator)->execute();
 
     register_uninstall_hook(__FILE__, 'wcmpOnUninstall');
 }
