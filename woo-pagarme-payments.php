@@ -27,7 +27,6 @@ if (!defined('ABSPATH') || !function_exists('add_action')) {
 }
 
 require_once dirname(__FILE__) . '/constants.php';
-require_once dirname(__FILE__) . '/vendor/autoload.php';
 
 /**
  * Renders custom Wordpress Notice on every admin pages.
@@ -285,6 +284,8 @@ function wcmpLoadNotice($name)
 
 function wcmpLoadInstances()
 {
+    require_once __DIR__ . '/vendor/autoload.php';
+
     Woocommerce\Pagarme\Core::instance();
     do_action('wcmp_init');
 }
@@ -397,6 +398,7 @@ function wcmpOnActivation()
     wcmpCreateCoreTransactionTable($upgradePath);
     wcmpCreateCoreHubInstallToken($upgradePath);
 
+    require_once __DIR__ . '/vendor/autoload.php';
     (new Migrator())->execute();
 
     register_uninstall_hook(__FILE__, 'wcmpOnUninstall');
