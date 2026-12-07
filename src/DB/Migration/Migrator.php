@@ -23,6 +23,21 @@ defined( 'ABSPATH' ) || exit;
 class Migrator
 {
     /**
+     * Runs the migrations only when the stored database version differs
+     * from the plugin version, so regular requests skip the migration work.
+     *
+     * @throws \ReflectionException
+     */
+    public function executeWhenOutdated()
+    {
+        if (get_option(WCMP_OPTION_DB_VERSION, '') === WCMP_VERSION) {
+            return;
+        }
+        $this->execute();
+        update_option(WCMP_OPTION_DB_VERSION, WCMP_VERSION, false);
+    }
+
+    /**
      * @throws \ReflectionException
      */
     public function execute()

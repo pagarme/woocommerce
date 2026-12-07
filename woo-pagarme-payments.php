@@ -281,12 +281,17 @@ function wcmpLoadNotice($name)
     add_action('admin_notices', "wcmp{$name}");
 }
 
+function wcmpMigrateWhenOutdated()
+{
+    (new Woocommerce\Pagarme\DB\Migration\Migrator)->executeWhenOutdated();
+}
+
 function wcmpLoadInstances()
 {
     require_once __DIR__ . '/vendor/autoload.php';
 
     Woocommerce\Pagarme\Core::instance();
-    (new Woocommerce\Pagarme\DB\Migration\Migrator)->execute();
+    add_action('admin_init', 'wcmpMigrateWhenOutdated');
     do_action('wcmp_init');
 }
 
@@ -397,6 +402,9 @@ function wcmpOnActivation()
     wcmpCreateCoreSavedCardTable($upgradePath);
     wcmpCreateCoreTransactionTable($upgradePath);
     wcmpCreateCoreHubInstallToken($upgradePath);
+
+    require_once __DIR__ . '/vendor/autoload.php';
+    wcmpMigrateWhenOutdated();
 
     register_uninstall_hook(__FILE__, 'wcmpOnUninstall');
 }
