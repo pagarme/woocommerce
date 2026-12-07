@@ -266,11 +266,12 @@ class Order extends Meta
      */
     public function getTotalAmountByCharges()
     {
-        if(!$this->get_charges()) {
+        $charges = $this->get_charges();
+        if (!$charges) {
             return false;
         }
         $valueTotal = 0;
-        foreach($this->get_charges() as $charge) {
+        foreach ($charges as $charge) {
             $valueTotal += $charge->getAmount();
         }
         return $valueTotal/100;
