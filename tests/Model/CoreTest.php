@@ -6,6 +6,7 @@ use Brain;
 use Mockery;
 use PHPUnit\Framework\TestCase;
 use Woocommerce\Pagarme\Core;
+use Woocommerce\Pagarme\Helper\RequestContext;
 
 class CoreTest extends TestCase
 {
@@ -56,5 +57,40 @@ class CoreTest extends TestCase
         $getWebhookUrl = Core::getWebhookUrl();
 
         $this->assertEquals($webhookLink, $getWebhookUrl);
+    }
+
+    public function testControllersForWcApiRequestShouldLoadAllControllersInOriginalOrder()
+    {
+        $controllers = Core::controllersFor(new RequestContext(false, true));
+
+        $this->assertSame([
+            'Settings',
+            'Checkout',
+            'Webhooks',
+            'Hub',
+            'HubCommand',
+            'Orders',
+            'Charges',
+            'Accounts',
+            'HubAccounts',
+            'TdsToken',
+        ], $controllers);
+    }
+
+    public function testControllersForAdminRequestShouldSkipWcApiOnlyControllers()
+    {
+        $controllers = Core::controllersFor(new RequestContext(true, false));
+
+        $this->assertSame(
+            ['Settings', 'Checkout', 'Orders', 'Charges', 'Accounts', 'HubAccounts'],
+            $controllers
+        );
+    }
+
+    public function testControllersForRegularFrontRequestShouldLoadOnlyFrontControllers()
+    {
+        $controllers = Core::controllersFor(new RequestContext(false, false));
+
+        $this->assertSame(['Settings', 'Checkout', 'Orders', 'Charges', 'Accounts'], $controllers);
     }
 }
