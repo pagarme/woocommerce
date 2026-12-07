@@ -18,6 +18,7 @@
 use Woocommerce\Pagarme\Model\Config;
 use Woocommerce\Pagarme\Model\FeatureCompatibilization;
 use Woocommerce\Pagarme\Action\CustomerFieldsActions;
+use Woocommerce\Pagarme\DB\Migration\Migrator;
 
 const PAGARME_REQUIREMENTS_URL = 'https://docs.pagar.me/docs/requisitos-de-instala%C3%A7%C3%A3o-woocommerce';
 
@@ -26,6 +27,7 @@ if (!defined('ABSPATH') || !function_exists('add_action')) {
 }
 
 require_once dirname(__FILE__) . '/constants.php';
+require_once dirname(__FILE__) . '/vendor/autoload.php';
 
 /**
  * Renders custom Wordpress Notice on every admin pages.
@@ -283,8 +285,6 @@ function wcmpLoadNotice($name)
 
 function wcmpLoadInstances()
 {
-    require_once __DIR__ . '/vendor/autoload.php';
-
     Woocommerce\Pagarme\Core::instance();
     do_action('wcmp_init');
 }
@@ -397,8 +397,7 @@ function wcmpOnActivation()
     wcmpCreateCoreTransactionTable($upgradePath);
     wcmpCreateCoreHubInstallToken($upgradePath);
 
-    require_once __DIR__ . '/vendor/autoload.php';
-    (new Woocommerce\Pagarme\DB\Migration\Migrator)->execute();
+    (new Migrator())->execute();
 
     register_uninstall_hook(__FILE__, 'wcmpOnUninstall');
 }
