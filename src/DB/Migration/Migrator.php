@@ -24,7 +24,7 @@ class Migrator
 {
     private const LOCK_OPTION = 'wcmp_db_migration_lock';
 
-    private const LOCK_TTL_IN_SECONDS = 300;
+    private const LOCK_TTL_IN_SECONDS = 60;
 
     /**
      * Runs the migrations once per plugin version: only when the stored
