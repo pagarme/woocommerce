@@ -274,7 +274,7 @@ class Order extends Meta
         foreach ($charges as $charge) {
             $valueTotal += $charge->getAmount();
         }
-        return $valueTotal/100;
+        return $valueTotal / 100;
     }
 
     /**
