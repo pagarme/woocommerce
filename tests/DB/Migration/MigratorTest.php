@@ -119,6 +119,28 @@ class MigratorTest extends TestCase
         $this->assertSame([$expiredLock], $deletedLocks->values);
     }
 
+    public function testExecuteWhenOutdatedShouldSkipMigrationWhenAnotherRequestMigratedWhileWaitingForTheLock()
+    {
+        $versionReads = 0;
+        Brain\Monkey\Functions\when('get_option')->alias(function () use (&$versionReads) {
+            return ++$versionReads === 1 ? '' : WCMP_VERSION;
+        });
+        $heldLock = null;
+        Brain\Monkey\Functions\expect('add_option')
+            ->once()
+            ->andReturnUsing(function ($name, $value) use (&$heldLock) {
+                $heldLock = $value;
+                return true;
+            });
+        Brain\Monkey\Functions\expect('update_option')->never();
+        $deletedLocks = $this->wpdbDeletingLocksReturning(1);
+        $migrator = $this->migratorExpectingExecutions(0);
+
+        $migrator->executeWhenOutdated();
+
+        $this->assertSame([$heldLock], $deletedLocks->values);
+    }
+
     public function testExecuteWhenOutdatedShouldReleaseLockAndKeepVersionWhenMigrationFails()
     {
         Brain\Monkey\Functions\stubs(['get_option' => '']);

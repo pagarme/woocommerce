@@ -36,7 +36,7 @@ class Migrator
      */
     public function executeWhenOutdated()
     {
-        if (get_option(WCMP_OPTION_DB_VERSION, '') === WCMP_VERSION) {
+        if ($this->isDatabaseUpToDate()) {
             return;
         }
         $lockValue = $this->newLockValue();
@@ -44,11 +44,23 @@ class Migrator
             return;
         }
         try {
+            if ($this->isDatabaseUpToDate()) {
+                return;
+            }
             $this->execute();
             update_option(WCMP_OPTION_DB_VERSION, WCMP_VERSION, true);
         } finally {
             $this->deleteLockHeldBy($lockValue);
         }
+    }
+
+    /**
+     * Checked again after the lock is acquired: another request may have
+     * finished the migration between the first check and the acquisition.
+     */
+    private function isDatabaseUpToDate(): bool
+    {
+        return get_option(WCMP_OPTION_DB_VERSION, '') === WCMP_VERSION;
     }
 
     /**
