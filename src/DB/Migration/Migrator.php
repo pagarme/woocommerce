@@ -39,29 +39,61 @@ class Migrator
         if (get_option(WCMP_OPTION_DB_VERSION, '') === WCMP_VERSION) {
             return;
         }
-        if (!$this->acquireLock()) {
+        $lockValue = $this->newLockValue();
+        if (!$this->acquireLock($lockValue)) {
             return;
         }
         try {
             $this->execute();
             update_option(WCMP_OPTION_DB_VERSION, WCMP_VERSION, true);
         } finally {
-            delete_option(self::LOCK_OPTION);
+            $this->deleteLockHeldBy($lockValue);
         }
     }
 
-    private function acquireLock(): bool
+    /**
+     * The lock value is "<timestamp>:<owner token>", so only the request that
+     * created it can release it.
+     */
+    private function newLockValue(): string
     {
-        if (add_option(self::LOCK_OPTION, time(), '', false)) {
+        return time() . ':' . bin2hex(random_bytes(8));
+    }
+
+    private function acquireLock(string $lockValue): bool
+    {
+        if (add_option(self::LOCK_OPTION, $lockValue, '', false)) {
             return true;
         }
-        $lockedAt = (int) get_option(self::LOCK_OPTION, 0);
-        if (time() - $lockedAt <= self::LOCK_TTL_IN_SECONDS) {
+        $currentLock = (string) get_option(self::LOCK_OPTION, '');
+        if (!$this->isExpired($currentLock)) {
             return false;
         }
-        update_option(self::LOCK_OPTION, time(), false);
 
-        return true;
+        return $this->deleteLockHeldBy($currentLock)
+            && add_option(self::LOCK_OPTION, $lockValue, '', false);
+    }
+
+    private function isExpired(string $lockValue): bool
+    {
+        return time() - (int) $lockValue > self::LOCK_TTL_IN_SECONDS;
+    }
+
+    /**
+     * Compare-and-delete in a single query: a request whose lock was already
+     * taken over never removes the lock of the request that replaced it, and
+     * of two requests taking over the same expired lock only one deletes it.
+     */
+    private function deleteLockHeldBy(string $lockValue): bool
+    {
+        global $wpdb;
+        $deletedRows = $wpdb->delete(
+            $wpdb->options,
+            ['option_name' => self::LOCK_OPTION, 'option_value' => $lockValue]
+        );
+        wp_cache_delete(self::LOCK_OPTION, 'options');
+
+        return $deletedRows === 1;
     }
 
     /**
