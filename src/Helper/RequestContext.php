@@ -30,11 +30,23 @@ final class RequestContext
 
     public static function fromGlobals(): self
     {
-        $requestUri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
-        $isWcApi = isset($_REQUEST[self::WC_API_QUERY_VAR])
-            || false !== strpos($requestUri, self::WC_API_PATH);
+        return new self(is_admin(), self::isWcApiRequest());
+    }
 
-        return new self(is_admin(), $isWcApi);
+    /**
+     * Cookies are left out on purpose (as WordPress does for query vars), and
+     * only the path of the URI is matched, so a "/wc-api/" inside the query
+     * string does not count.
+     */
+    private static function isWcApiRequest(): bool
+    {
+        if (isset($_GET[self::WC_API_QUERY_VAR]) || isset($_POST[self::WC_API_QUERY_VAR])) {
+            return true;
+        }
+        $requestUri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $path = (string) parse_url($requestUri, PHP_URL_PATH);
+
+        return false !== strpos($path, self::WC_API_PATH);
     }
 
     public function isAdmin(): bool
