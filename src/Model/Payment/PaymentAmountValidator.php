@@ -2,11 +2,6 @@
 
 namespace Woocommerce\Pagarme\Model\Payment;
 
-/**
- * The browser is never a source of truth for how much is charged: a single
- * payment always charges the order total, and split payments must add up to it.
- * Amounts are in cents and exclude installment interest.
- */
 class PaymentAmountValidator
 {
     /** @var int */
