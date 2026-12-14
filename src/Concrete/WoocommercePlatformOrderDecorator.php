@@ -40,6 +40,7 @@ use Woocommerce\Pagarme\Model\Config;
 use Woocommerce\Pagarme\Model\Customer as PagarmeCustomer;
 use Woocommerce\Pagarme\Model\Order;
 use Woocommerce\Pagarme\Model\Payment as WCModelPayment;
+use Woocommerce\Pagarme\Model\Payment\PaymentAmountValidator;
 
 class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
 {
@@ -255,6 +256,16 @@ class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
     public function getGrandTotal()
     {
         return $this->getPlatformOrder()->get_total();
+    }
+
+    private function getOrderTotalInCents()
+    {
+        return (new MoneyService())->floatToCents($this->getGrandTotal());
+    }
+
+    private function getPaymentAmountValidator()
+    {
+        return new PaymentAmountValidator($this->getOrderTotalInCents());
     }
 
 
@@ -861,11 +872,7 @@ class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
         $newPaymentData->recurrenceCycle = $this->formData["recurrence_cycle"] ?? null;
         $newPaymentData->paymentOrigin   = $this->formData["payment_origin"] ?? null;
         $newPaymentData->saveOnSuccess   = isset($this->formData["save_credit_card"]);
-        $amount = $this->formData["card_order_value"] ?? $this->getGrandTotal();
-        $amount = number_format($amount, 2, '.', '');
-        $amount = str_replace('.', '', $amount);
-        $amount = str_replace(',', '', $amount);
-        $newPaymentData->amount = $amount;
+        $newPaymentData->amount = $this->getOrderTotalInCents();
 
         if (isset($this->formData["enable_multicustomers_card"]) && $this->formData["enable_multicustomers_card"]) {
             $newPaymentData->customer = $this->extractMultibuyerData(
@@ -880,6 +887,7 @@ class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
     {
         $moneyService = new MoneyService();
         $indexes      = ['', '2'];
+        $amountsInCents = [];
         foreach ($indexes as $index) {
             $identifier = null;
             $customerId = $this->getCustomer()->getPagarmeId() ?
@@ -910,6 +918,7 @@ class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
             );
 
             $newPaymentData->amount = $moneyService->floatToCents($amount / 100);
+            $amountsInCents[] = $newPaymentData->amount;
 
             $newPaymentData->saveOnSuccess =
                 isset($this->formData["save_credit_card{$index}"]);
@@ -932,6 +941,8 @@ class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
 
             $paymentData[$creditCardDataIndex][] = $newPaymentData;
         }
+
+        $this->getPaymentAmountValidator()->assertPartsSumToOrderTotal($amountsInCents);
     }
 
     private function extractMultibuyerData(
@@ -1018,6 +1029,7 @@ class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
         );
 
         $newPaymentData->amount = $moneyService->floatToCents($amount / 100);
+        $cardAmountInCents = $newPaymentData->amount;
 
         $creditCardDataIndex = AbstractCreditCardPayment::getBaseCode();
         if (!isset($paymentData[$creditCardDataIndex])) {
@@ -1045,6 +1057,10 @@ class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
         $newPaymentData->amount =
             $moneyService->floatToCents($amount / 100);
 
+        $this->getPaymentAmountValidator()->assertPartsSumToOrderTotal(
+            [$cardAmountInCents, $newPaymentData->amount]
+        );
+
         $boletoDataIndex = BoletoPayment::getBaseCode();
         if (!isset($paymentData[$boletoDataIndex])) {
             $paymentData[$boletoDataIndex] = [];
@@ -1061,15 +1077,10 @@ class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
 
     private function extractPaymentDataFromBillet(&$paymentData)
     {
-        $moneyService    = new MoneyService();
         $billetDataIndex = BoletoPayment::getBaseCode();
         $newPaymentData  = (object) $this->paymentInformation[0][$billetDataIndex];
 
-        $amount = isset($this->formData["billet_value"]) ?
-            $this->formData["billet_value"] : $this->getGrandTotal();
-
-        $newPaymentData->amount =
-            $moneyService->floatToCents($amount);
+        $newPaymentData->amount = $this->getOrderTotalInCents();
 
         $paymentData[$billetDataIndex] = $paymentData[$billetDataIndex] ?? [];
 
@@ -1118,11 +1129,7 @@ class WoocommercePlatformOrderDecorator extends AbstractPlatformOrderDecorator
         $newPaymentData->identifier   = $identifier;
         $newPaymentData->brand        = strtolower($this->formData["brand"]);
         $newPaymentData->installments = (int) 1;
-        $amount                       = $this->formData["card_order_value"] ?? $this->getGrandTotal();
-        $amount                       = number_format($amount, 2, '.', '');
-        $amount                       = str_replace('.', '', $amount);
-        $amount                       = str_replace(',', '', $amount);
-        $newPaymentData->amount       = $amount;
+        $newPaymentData->amount       = $this->getOrderTotalInCents();
 
         if ($this->formData["enable_multicustomers_voucher"]) {
             $newPaymentData->customer = $this->extractMultibuyerData(
