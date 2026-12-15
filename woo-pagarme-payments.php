@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Stone for WooCommerce
- * Version:     3.10.1
+ * Version:     3.11.0
  * Author:      Stone
  * Author URI:  https://stone.com.br
  * License:     GPL2
@@ -280,6 +280,11 @@ function wcmpAdminNoticeCheckoutFields()
 function wcmpLoadNotice($name)
 {
     add_action('admin_notices', "wcmp{$name}");
+}
+
+function wcmpMigrateWhenOutdated()
+{
+    (new Woocommerce\Pagarme\DB\Migration\Migrator)->executeWhenOutdated();
 }
 
 function wcmpLoadInstances()
