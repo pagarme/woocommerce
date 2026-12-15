@@ -25,6 +25,13 @@ Nosso processo de instalação é simples e bem detalhado:
 == Changelog ==
 Lançamos versões regularmente com melhorias, correções e atualizações.
 
+= 3.11.0 (15/12/2026) =
+Você pode conferir essas atualizações aqui: [Github](https://github.com/pagarme/woocommerce/releases/tag/3.11.0)
+
+* **Melhorias:**
+  * Melhorias de performance;
+  * Validações; 
+
 = 3.10.2 (04/11/2026) =
 Você pode conferir essas atualizações aqui: [Github](https://github.com/pagarme/woocommerce/releases/tag/3.10.2)
 

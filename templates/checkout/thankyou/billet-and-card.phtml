@@ -15,8 +15,9 @@ if (!function_exists('add_action')) {
     exit(0);
 }
 ?>
-<?php if ($this->getCharges()) : ?>
-    <?php foreach ($this->getCharges() as $charge) : ?>
+<?php $charges = $this->getCharges(); ?>
+<?php if ($charges) : ?>
+    <?php foreach ($charges as $charge) : ?>
         <?php if ($this->getTransactionType($charge) === 'credit_card') : ?>
             <?= $this->setIncludeContainer()->formatElement('<p>', ['p' => []]) ?>
                 <?= __('CREDIT CARD', 'woo-pagarme-payments'); ?>

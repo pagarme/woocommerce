@@ -1,7 +1,7 @@
 <?php
 /*
  * Plugin Name: Stone for WooCommerce
- * Version:     3.10.2
+ * Version:     3.11.0
  * Author:      Stone
  * Author URI:  https://stone.com.br
  * License:     GPL2
@@ -18,6 +18,7 @@
 use Woocommerce\Pagarme\Model\Config;
 use Woocommerce\Pagarme\Model\FeatureCompatibilization;
 use Woocommerce\Pagarme\Action\CustomerFieldsActions;
+use Woocommerce\Pagarme\DB\Migration\Migrator;
 
 const PAGARME_REQUIREMENTS_URL = 'https://docs.pagar.me/docs/requisitos-de-instala%C3%A7%C3%A3o-woocommerce';
 
@@ -281,12 +282,17 @@ function wcmpLoadNotice($name)
     add_action('admin_notices', "wcmp{$name}");
 }
 
+function wcmpMigrateWhenOutdated()
+{
+    (new Woocommerce\Pagarme\DB\Migration\Migrator)->executeWhenOutdated();
+}
+
 function wcmpLoadInstances()
 {
     require_once __DIR__ . '/vendor/autoload.php';
 
     Woocommerce\Pagarme\Core::instance();
-    (new Woocommerce\Pagarme\DB\Migration\Migrator)->execute();
+    (new Migrator())->executeWhenOutdated();
     do_action('wcmp_init');
 }
 
@@ -397,6 +403,9 @@ function wcmpOnActivation()
     wcmpCreateCoreSavedCardTable($upgradePath);
     wcmpCreateCoreTransactionTable($upgradePath);
     wcmpCreateCoreHubInstallToken($upgradePath);
+
+    require_once __DIR__ . '/vendor/autoload.php';
+    (new Migrator())->executeWhenOutdated();
 
     register_uninstall_hook(__FILE__, 'wcmpOnUninstall');
 }
