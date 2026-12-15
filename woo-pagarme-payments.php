@@ -18,6 +18,7 @@
 use Woocommerce\Pagarme\Model\Config;
 use Woocommerce\Pagarme\Model\FeatureCompatibilization;
 use Woocommerce\Pagarme\Action\CustomerFieldsActions;
+use Woocommerce\Pagarme\DB\Migration\Migrator;
 
 const PAGARME_REQUIREMENTS_URL = 'https://docs.pagar.me/docs/requisitos-de-instala%C3%A7%C3%A3o-woocommerce';
 
@@ -291,7 +292,7 @@ function wcmpLoadInstances()
     require_once __DIR__ . '/vendor/autoload.php';
 
     Woocommerce\Pagarme\Core::instance();
-    add_action('admin_init', 'wcmpMigrateWhenOutdated');
+    (new Migrator())->executeWhenOutdated();
     do_action('wcmp_init');
 }
 
@@ -404,7 +405,7 @@ function wcmpOnActivation()
     wcmpCreateCoreHubInstallToken($upgradePath);
 
     require_once __DIR__ . '/vendor/autoload.php';
-    wcmpMigrateWhenOutdated();
+    (new Migrator())->executeWhenOutdated();
 
     register_uninstall_hook(__FILE__, 'wcmpOnUninstall');
 }

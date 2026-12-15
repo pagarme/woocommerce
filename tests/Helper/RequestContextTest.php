@@ -16,6 +16,9 @@ class RequestContextTest extends TestCase
     {
         parent::setUp();
         Brain\Monkey\setUp();
+        $_GET = [];
+        $_POST = [];
+        $_COOKIE = [];
         $_REQUEST = [];
         $_SERVER['REQUEST_URI'] = '/';
     }
@@ -38,7 +41,7 @@ class RequestContextTest extends TestCase
     {
         Brain\Monkey\Functions\stubs(['is_admin' => false]);
         $_SERVER['REQUEST_URI'] = '/?wc-api=pagarme-webhook';
-        $_REQUEST['wc-api'] = 'pagarme-webhook';
+        $_GET['wc-api'] = 'pagarme-webhook';
 
         $this->assertTrue(RequestContext::fromGlobals()->isWcApi());
     }
@@ -52,6 +55,31 @@ class RequestContextTest extends TestCase
 
         $this->assertFalse($context->isWcApi());
         $this->assertFalse($context->isAdmin());
+    }
+
+    public function testFromGlobalsShouldDetectWcApiRequestSentInThePostBody()
+    {
+        Brain\Monkey\Functions\stubs(['is_admin' => false]);
+        $_POST['wc-api'] = 'pagarme-webhook';
+
+        $this->assertTrue(RequestContext::fromGlobals()->isWcApi());
+    }
+
+    public function testFromGlobalsShouldNotDetectWcApiWhenThePathIsOnlyInTheQueryString()
+    {
+        Brain\Monkey\Functions\stubs(['is_admin' => false]);
+        $_SERVER['REQUEST_URI'] = '/checkout/?redirect=/wc-api/pagarme-webhook/';
+
+        $this->assertFalse(RequestContext::fromGlobals()->isWcApi());
+    }
+
+    public function testFromGlobalsShouldNotDetectWcApiFromACookie()
+    {
+        Brain\Monkey\Functions\stubs(['is_admin' => false]);
+        $_COOKIE['wc-api'] = 'pagarme-webhook';
+        $_REQUEST['wc-api'] = 'pagarme-webhook';
+
+        $this->assertFalse(RequestContext::fromGlobals()->isWcApi());
     }
 
     public function testFromGlobalsShouldDetectAdminRequest()

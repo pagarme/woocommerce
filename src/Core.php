@@ -65,6 +65,8 @@ class Core
      * front requests do not need to instantiate them. The order is kept the
      * same as before so hooks are registered in the same sequence.
      *
+     * @internal Not a public API: the selection and order may change.
+     *
      * @return string[]
      */
     public static function controllersFor(RequestContext $context): array
