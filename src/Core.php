@@ -7,6 +7,7 @@ if (!function_exists('add_action')) {
 }
 
 use WooCommerce;
+use Woocommerce\Pagarme\Helper\RequestContext;
 use Woocommerce\Pagarme\Helper\Utils;
 use Woocommerce\Pagarme\Action\ActionsRunner;
 
@@ -55,20 +56,34 @@ class Core
 
     public static function initialize()
     {
-        $controllers = array(
-            'Settings',
-            'Checkout',
-            'Webhooks',
-            'Hub',
-            'HubCommand',
-            'Orders',
-            'Charges',
-            'Accounts',
-            'HubAccounts',
-            'TdsToken',
-        );
+        self::load_controllers(self::controllersFor(RequestContext::fromGlobals()));
+    }
 
-        self::load_controllers($controllers);
+    /**
+     * Webhooks, Hub, HubCommand and TdsToken only answer wc-api calls, and
+     * HubAccounts only adds admin notices and wc-api handlers, so regular
+     * front requests do not need to instantiate them. The order is kept the
+     * same as before so hooks are registered in the same sequence.
+     *
+     * @internal Not a public API: the selection and order may change.
+     *
+     * @return string[]
+     */
+    public static function controllersFor(RequestContext $context): array
+    {
+        $controllers = ['Settings', 'Checkout'];
+        if ($context->isWcApi()) {
+            array_push($controllers, 'Webhooks', 'Hub', 'HubCommand');
+        }
+        array_push($controllers, 'Orders', 'Charges', 'Accounts');
+        if ($context->isWcApi() || $context->isAdmin()) {
+            $controllers[] = 'HubAccounts';
+        }
+        if ($context->isWcApi()) {
+            $controllers[] = 'TdsToken';
+        }
+
+        return $controllers;
     }
 
     public static function load_controllers($controllers)
