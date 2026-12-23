@@ -57,6 +57,8 @@ class PagarmeCoreConfigManagement
     public function update(Config $config)
     {
         $data = $config->getData();
+        // On plugin activation nothing has loaded the module configuration yet.
+        MPSetup::bootstrap();
         MPSetup::reloadModuleConfigurationData();
         /** @var \Pagarme\Core\Kernel\Aggregates\Configuration */
         $moduleConfig = MPSetup::getModuleConfiguration();
